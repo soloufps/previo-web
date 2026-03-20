@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workspace - Finanzas App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:#0f172a;color:#f8fafc;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem}
+        .logo{font-size:1.4rem;font-weight:700;color:#6366f1;margin-bottom:.5rem}
+        .logo span{color:#f8fafc}
+        h1{font-size:2rem;font-weight:700;margin-bottom:.5rem;text-align:center}
+        .sub{color:#94a3b8;margin-bottom:3rem;text-align:center}
+        .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.5rem;width:100%;max-width:900px}
+        .card{background:#1e293b;border:1px solid #334155;border-radius:1rem;padding:2rem;text-align:center;cursor:pointer;transition:all .25s}
+        .card:hover{border-color:#6366f1;transform:translateY(-4px);box-shadow:0 16px 32px rgba(0,0,0,.3)}
+        .icon{font-size:3rem;margin-bottom:1rem}
+        .card h3{font-size:1.2rem;font-weight:600;margin-bottom:.5rem}
+        .card p{color:#94a3b8;font-size:.85rem}
+        .btn{margin-top:1.25rem;background:#6366f1;color:#fff;padding:.65rem 1.5rem;border:none;border-radius:.5rem;font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;transition:background .2s;width:100%}
+        .btn:hover{background:#4f46e5}
+        .btn:disabled{opacity:.6;cursor:not-allowed}
+        .msg{padding:.75rem 1rem;border-radius:.5rem;margin:1rem auto;max-width:400px;font-size:.875rem;display:none;text-align:center}
+        .msg.error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#ef4444;display:block}
+        .empty{text-align:center;color:#94a3b8;padding:3rem}
+        .logout{margin-top:2rem;color:#94a3b8;font-size:.85rem;cursor:pointer;background:none;border:none;font-family:inherit}
+        .logout:hover{color:#ef4444}
+    </style>
+</head>
+<body>
+    <div class="logo">Finanzas<span>App</span></div>
+    <h1>Selecciona tu Workspace</h1>
+    <p class="sub">Elige el espacio donde gestionarás tus finanzas</p>
+    <div id="msg" class="msg"></div>
+    <div id="grid" class="grid"></div>
+    <button class="logout" onclick="logout()">← Cerrar Sesión</button>
+    <button class="logout" onclick="logout()">← Cerrar Sesión</button>
+    <script src="js/api.js"></script>
+    <script>
+        // Auth guard
+        const token = localStorage.getItem('finanzas_token');
+        if (!token) window.location.href = 'login.html';
+
+        const user = JSON.parse(localStorage.getItem('finanzas_user') || '{}');
+        const workspaces = user.workspaces || [];
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        async function selectWorkspace(id, nombre) {
+            const btn = document.getElementById('btn-' + id);
+            if (btn) { btn.disabled = true; btn.textContent = 'Seleccionando...'; }
+
+            try {
+                // 1. Select workspace on server (ignore errors)
+                await fetchAPI(`/api/workspaces/${id}/seleccionar`, {
+                    method: 'POST'
+                }).catch(() => {});
+
+                // 2. Save workspace
+                localStorage.setItem('active_workspace', id);
+                localStorage.setItem('finanzas_workspace_nombre', nombre);
+
+                let cuentaId = null;
+                try {
+                    const cuentasData = await fetchAPI(`/api/cuentas?workspaceId=${id}`);
+                    const cuentas = cuentasData.data || [];
+
+                    if (cuentas.length > 0) {
+                        cuentaId = cuentas[0].id;
+                    } else {
+                        // Create default account
+                        const newData = await fetchAPI(`/api/cuentas?workspaceId=${id}`, {
+                            method: 'POST',
+                            body: JSON.stringify({ workspaceId: parseInt(id), nombre: 'Cuenta Principal', tipo: 'AHORROS', moneda: 'COP', saldoInicial: 0 })
+                        });
+                        if (newData.data) cuentaId = newData.data.id;
+                    }
+                } catch(e) { console.warn('Could not get/create cuenta:', e.message); }
+
+                if (cuentaId) localStorage.setItem('finanzas_cuenta_id', cuentaId);
+
+                window.location.href = 'dashboard.html';
+            } catch (err) {
+                console.warn('selectWorkspace error:', err);
+                localStorage.setItem('active_workspace', id);
+                window.location.href = 'dashboard.html';
+            }
+        }
+
+        function render() {
+            const grid = document.getElementById('grid');
+
+            if (!workspaces.length) {
+                grid.innerHTML = '<div class="empty">No tienes workspaces disponibles.<br>Contacta al administrador.</div>';
+                return;
+            }
+
+            // If only one workspace, auto-select
+            if (workspaces.length === 1) {
+                selectWorkspace(workspaces[0].id, workspaces[0].nombre);
+                return;
+            }
+
+            workspaces.forEach(ws => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <div class="icon">🏢</div>
+                    <h3>${ws.nombre}</h3>
+                    <p>ID: ${ws.id}</p>
+                    <button class="btn" id="btn-${ws.id}" onclick="selectWorkspace(${ws.id}, '${ws.nombre}')">Entrar</button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        render();
+    </script>
+</body>
+</html>

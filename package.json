@@ -1,0 +1,12 @@
+{
+  "name": "finanzas-app",
+  "version": "1.0.0",
+  "description": "Application architecture for personal finance",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx -y http-server . -p 3000 -o"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Categorías - Finanzas App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:#0f172a;color:#f8fafc;min-height:100vh}
+        .layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+        .sidebar{background:#1e293b;border-right:1px solid #334155;padding:1.5rem 1rem;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+        .logo{font-size:1.2rem;font-weight:700;color:#6366f1;margin-bottom:2rem;padding:0 .5rem}
+        .logo span{color:#f8fafc}
+        .nav{display:flex;flex-direction:column;gap:.25rem;flex:1}
+        .nav a{display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;border-radius:.5rem;color:#94a3b8;font-size:.9rem;text-decoration:none;transition:all .2s}
+        .nav a:hover,.nav a.active{background:rgba(99,102,241,.15);color:#6366f1}
+        .sidebar-footer a{display:block;padding:.6rem .75rem;color:#94a3b8;font-size:.85rem;border-radius:.5rem;text-decoration:none;transition:all .2s}
+        .sidebar-footer a:hover{color:#ef4444;background:rgba(239,68,68,.1)}
+        .main{padding:2rem;overflow-y:auto}
+        h1{font-size:1.5rem;font-weight:700;margin-bottom:2rem}
+        .grid{display:grid;grid-template-columns:1fr 2fr;gap:1.5rem}
+        .card{background:#1e293b;border:1px solid #334155;border-radius:1rem;padding:1.5rem}
+        .card-title{font-size:1rem;font-weight:600;margin-bottom:1.25rem}
+        label{display:block;font-size:.875rem;font-weight:500;margin-bottom:.35rem}
+        input,select{width:100%;background:rgba(255,255,255,.05);border:1px solid #334155;border-radius:.5rem;padding:.7rem 1rem;color:#f8fafc;font-size:.9rem;font-family:inherit;margin-bottom:1rem;transition:border-color .2s}
+        input:focus,select:focus{outline:none;border-color:#6366f1}
+        select option{background:#1e293b}
+        .btn{width:100%;background:#6366f1;color:#fff;padding:.75rem;border:none;border-radius:.5rem;font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;transition:background .2s}
+        .btn:hover{background:#4f46e5}
+        .btn:disabled{opacity:.6;cursor:not-allowed}
+        table{width:100%;border-collapse:collapse}
+        th{padding:.75rem 1rem;text-align:left;font-size:.75rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #334155}
+        td{padding:.875rem 1rem;border-bottom:1px solid rgba(51,65,85,.5);font-size:.9rem}
+        tr:last-child td{border-bottom:none}
+        .badge{display:inline-block;padding:.2rem .65rem;border-radius:9999px;font-size:.75rem;font-weight:600}
+        .badge-i{background:rgba(34,197,94,.15);color:#22c55e}
+        .badge-g{background:rgba(239,68,68,.15);color:#ef4444}
+        .btn-del{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.3);padding:.3rem .7rem;border-radius:.4rem;font-size:.8rem;cursor:pointer;transition:all .2s}
+        .btn-del:hover{background:#ef4444;color:#fff}
+        .msg{padding:.6rem 1rem;border-radius:.5rem;margin-bottom:1rem;font-size:.875rem;display:none}
+        .msg.error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#ef4444;display:block}
+        .msg.success{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);color:#22c55e;display:block}
+        .empty{text-align:center;color:#94a3b8;padding:2rem}
+        @media(max-width:768px){.layout{grid-template-columns:1fr}.sidebar{display:none}.grid{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="logo">Finanzas<span>App</span></div>
+        <nav class="nav">
+            <a href="dashboard.html">📊 Dashboard</a>
+            <a href="movimientos.html">💸 Movimientos</a>
+            <a href="categorias.html" class="active">🗂️ Categorías</a>
+            <a href="beneficiarios.html">👤 Beneficiarios</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="#" id="logout-btn">← Cerrar Sesión</a>
+        </div>
+    </aside>
+    <main class="main">
+        <h1>🗂️ Categorías</h1>
+        <div class="grid">
+            <div class="card">
+                <div class="card-title">Nueva Categoría</div>
+                <div id="msg" class="msg"></div>
+                <form id="form">
+                    <label>Nombre</label>
+                    <input type="text" id="nombre" placeholder="Ej: Salario" required>
+                    <label>Tipo</label>
+                    <select id="tipo" required>
+                        <option value="">-- Selecciona --</option>
+                        <option value="INGRESO">INGRESO</option>
+                        <option value="GASTO">GASTO</option>
+                    </select>
+                    <button type="submit" class="btn" id="btn-submit">Crear Categoría</button>
+                </form>
+            </div>
+            <div class="card">
+                <div class="card-title">Lista de Categorías</div>
+                <table>
+                    <thead><tr><th>Nombre</th><th>Tipo</th><th>Acción</th></tr></thead>
+                    <tbody id="lista"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="js/api.js"></script>
+<script>
+    const token = localStorage.getItem('finanzas_token');
+    const workspaceId = localStorage.getItem('active_workspace');
+    if (!token) window.location.href = 'login.html';
+
+    document.getElementById('logout-btn').onclick = (e) => { e.preventDefault(); localStorage.clear(); window.location.href='login.html'; };
+
+    function showMsg(text, type) {
+        const el=document.getElementById('msg'); el.className='msg '+type; el.textContent=text;
+        setTimeout(()=>el.style.display='none',3000);
+    }
+
+    async function loadList() {
+        const tbody = document.getElementById('lista');
+        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:1rem">Cargando...</td></tr>';
+        try {
+            const data = await fetchAPI(`/api/categorias?workspaceId=${workspaceId}`);
+            const items = data.data || [];
+            if (!items.length) { tbody.innerHTML='<tr><td colspan="3" class="empty">No hay categorías. ¡Crea una!</td></tr>'; return; }
+            tbody.innerHTML = items.map(c=>`
+                <tr>
+                    <td>${c.nombre}</td>
+                    <td><span class="badge ${c.tipo==='INGRESO'?'badge-i':'badge-g'}">${c.tipo}</span></td>
+                    <td><button class="btn-del" onclick="deleteItem(${c.id})">Eliminar</button></td>
+                </tr>
+            `).join('');
+        } catch(err) { tbody.innerHTML='<tr><td colspan="3" class="empty">Error cargando categorías</td></tr>'; }
+    }
+
+    async function deleteItem(id) {
+        if (!confirm('¿Eliminar esta categoría?')) return;
+        try {
+            await fetchAPI(`/api/categorias/${id}?workspaceId=${workspaceId}`, { method:'DELETE' });
+            showMsg('Categoría eliminada.','success'); loadList();
+        } catch(err) { showMsg(err.message || 'Error al eliminar.','error'); }
+    }
+
+    document.getElementById('form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const nombre = document.getElementById('nombre').value.trim();
+        const tipo = document.getElementById('tipo').value;
+        const btn = document.getElementById('btn-submit');
+        if (!nombre || !tipo) return showMsg('Completa todos los campos.','error');
+        btn.disabled=true; btn.textContent='Creando...';
+        try {
+            const data = await fetchAPI(`/api/categorias?workspaceId=${workspaceId}`, {
+                method:'POST',
+                body: JSON.stringify({ workspaceId: parseInt(workspaceId), nombre, tipo })
+            });
+            if (data.data) { showMsg('Categoría creada.','success'); e.target.reset(); loadList(); }
+            else showMsg(data.mensaje||'Error al crear.','error');
+        } catch(err) { showMsg(err.message || 'Error: al crear la categoría.','error'); }
+        finally { btn.disabled=false; btn.textContent='Crear Categoría'; }
+    });
+
+    loadList();
+</script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movimientos - Finanzas App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:#0f172a;color:#f8fafc;min-height:100vh}
+        .layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+        .sidebar{background:#1e293b;border-right:1px solid #334155;padding:1.5rem 1rem;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+        .logo{font-size:1.2rem;font-weight:700;color:#6366f1;margin-bottom:2rem;padding:0 .5rem}
+        .logo span{color:#f8fafc}
+        .nav{display:flex;flex-direction:column;gap:.25rem;flex:1}
+        .nav a{display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;border-radius:.5rem;color:#94a3b8;font-size:.9rem;text-decoration:none;transition:all .2s}
+        .nav a:hover,.nav a.active{background:rgba(99,102,241,.15);color:#6366f1}
+        .sidebar-footer a{display:block;padding:.6rem .75rem;color:#94a3b8;font-size:.85rem;border-radius:.5rem;text-decoration:none;transition:all .2s}
+        .sidebar-footer a:hover{color:#ef4444;background:rgba(239,68,68,.1)}
+        .main{padding:2rem;overflow-y:auto}
+        h1{font-size:1.5rem;font-weight:700;margin-bottom:1.5rem}
+        .card{background:#1e293b;border:1px solid #334155;border-radius:1rem;padding:1.5rem;margin-bottom:1.5rem}
+        .card-title{font-size:1rem;font-weight:600;margin-bottom:1.25rem}
+        .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 1.5rem}
+        .form-full{grid-column:1/-1}
+        label{display:block;font-size:.875rem;font-weight:500;margin-bottom:.35rem}
+        input,select{width:100%;background:rgba(255,255,255,.05);border:1px solid #334155;border-radius:.5rem;padding:.7rem 1rem;color:#f8fafc;font-size:.9rem;font-family:inherit;margin-bottom:1rem;transition:border-color .2s}
+        input:focus,select:focus{outline:none;border-color:#6366f1}
+        select option{background:#1e293b}
+        .btn{background:#6366f1;color:#fff;padding:.75rem 1.5rem;border:none;border-radius:.5rem;font-size:.95rem;font-weight:600;cursor:pointer;font-family:inherit;transition:background .2s}
+        .btn:hover{background:#4f46e5}
+        .btn:disabled{opacity:.6;cursor:not-allowed}
+        table{width:100%;border-collapse:collapse}
+        th{padding:.75rem 1rem;text-align:left;font-size:.75rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid #334155}
+        td{padding:.875rem 1rem;border-bottom:1px solid rgba(51,65,85,.5);font-size:.9rem}
+        tr:last-child td{border-bottom:none}
+        .btn-del{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.3);padding:.3rem .7rem;border-radius:.4rem;font-size:.8rem;cursor:pointer;transition:all .2s}
+        .btn-del:hover{background:#ef4444;color:#fff}
+        .text-success{color:#22c55e}.text-danger{color:#ef4444}
+        .msg{padding:.6rem 1rem;border-radius:.5rem;margin-bottom:1rem;font-size:.875rem;display:none}
+        .msg.error{background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#ef4444;display:block}
+        .msg.success{background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.3);color:#22c55e;display:block}
+        .empty{text-align:center;color:#94a3b8;padding:2rem}
+        .table-wrap{overflow-x:auto}
+        @media(max-width:768px){.layout{grid-template-columns:1fr}.sidebar{display:none}.form-grid{grid-template-columns:1fr}}
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="logo">Finanzas<span>App</span></div>
+        <nav class="nav">
+            <a href="dashboard.html">📊 Dashboard</a>
+            <a href="movimientos.html" class="active">💸 Movimientos</a>
+            <a href="categorias.html">🗂️ Categorías</a>
+            <a href="beneficiarios.html">👤 Beneficiarios</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a href="#" id="logout-btn">← Cerrar Sesión</a>
+        </div>
+    </aside>
+    <main class="main">
+        <h1>💸 Movimientos</h1>
+        <div class="card">
+            <div class="card-title">Registrar Movimiento</div>
+            <!-- ⚠️ Shown when no categories exist -->
+            <div id="cat-warning" style="display:none;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:#f59e0b;padding:1rem 1.25rem;border-radius:.75rem;margin-bottom:1rem;font-size:.9rem;">
+                ⚠️ <strong>No tienes categorías creadas.</strong>
+                Debes crear al menos una categoría antes de registrar movimientos.
+                <a href="categorias.html" style="color:#f59e0b;font-weight:700;margin-left:.5rem;text-decoration:underline">→ Ir a Categorías</a>
+            </div>
+            <div id="msg" class="msg"></div>
+            <form id="form" class="form-grid">
+                <div>
+                    <label>Monto *</label>
+                    <input type="number" id="monto" placeholder="0.00" min="0.01" step="0.01" required>
+                </div>
+                <!-- Ocultos por bypass y deducción: 'tipo', 'cuentaId', 'tarjetaCreditoId', 'medioPago' -->
+                <div>
+                    <label>Categoría *</label>
+                    <select id="categoriaId" required>
+                        <option value="" data-tipo="">-- Categoría --</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Beneficiario</label>
+                    <select id="beneficiarioId">
+                        <option value="">-- Beneficiario --</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Fecha *</label>
+                    <input type="date" id="fecha" required>
+                </div>
+                <div>
+                    <label>Descripción</label>
+                    <input type="text" id="descripcion" placeholder="Descripción opcional">
+                </div>
+                <div class="form-full">
+                    <button type="submit" class="btn" id="btn-submit">Registrar Movimiento</button>
+                </div>
+            </form>
+        </div>
+        <div class="card">
+            <div class="card-title">Historial</div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Beneficiario</th><th>Monto</th><th></th></tr></thead>
+                    <tbody id="lista"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+<script src="js/api.js"></script>
+<script>
+    const token = localStorage.getItem('finanzas_token');
+    const workspaceId = parseInt(localStorage.getItem('active_workspace'));
+    let virtualCardId = null;
+    if (!token) window.location.href = 'login.html';
+
+    document.getElementById('logout-btn').onclick = (e) => { e.preventDefault(); localStorage.clear(); window.location.href='login.html'; };
+
+    // Set today as default date
+    document.getElementById('fecha').value = new Date().toISOString().split('T')[0];
+
+    function fmt(n){ return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n||0); }
+    function fmtDate(d){ return d ? new Date(d+'T00:00:00').toLocaleDateString('es-CO') : '-'; }
+    function showMsg(text, type) {
+        const el=document.getElementById('msg'); el.className='msg '+type; el.textContent=text;
+        setTimeout(()=>el.style.display='none',3500);
+    }
+
+    async function initCuenta() {
+        // Obsolete, logic moved to loadDropdowns
+    }
+
+    async function loadDropdowns() {
+        const catSel = document.getElementById('categoriaId');
+        const benSel = document.getElementById('beneficiarioId');
+        try {
+            const [catRes, benRes] = await Promise.all([
+                fetchAPI(`/api/categorias?workspaceId=${workspaceId}`),
+                fetchAPI(`/api/beneficiarios?workspaceId=${workspaceId}`)
+            ]);
+            const cats = catRes.data || [];
+            const bens = benRes.data || [];
+
+            // ── BYPASS ARQUITECTÓNICO: Tarjeta Virtual ───────────────────────
+            try {
+                const tarRes = await fetchAPI(`/api/credit-cards?workspaceId=${workspaceId}`);
+                let tarjetas = tarRes.data || [];
+                if (tarjetas.length === 0) {
+                    const made = await fetchAPI(`/api/credit-cards?workspaceId=${workspaceId}`, {
+                        method: 'POST',
+                        body: JSON.stringify({ workspaceId: parseInt(workspaceId), nombre: 'Billetera Principal - Virtual', cupo: 9999999 })
+                    });
+                    if (made.data) tarjetas.push(made.data);
+                }
+                if (tarjetas.length > 0) virtualCardId = tarjetas[0].id;
+            } catch(e) { console.warn('Bypass tarjeta virtual falló:', e); }
+
+            // ── RULE: Must have at least one category ──────────────────────────
+            if (!cats.length) {
+                const banner = document.getElementById('cat-warning');
+                banner.style.display = 'block';
+                document.getElementById('form').querySelectorAll('input,select,button').forEach(el => el.disabled = true);
+                return;
+            }
+
+            cats.forEach(c => catSel.insertAdjacentHTML('beforeend',`<option value="${c.id}" data-tipo="${c.tipo}">${c.nombre} (${c.tipo})</option>`));
+            bens.forEach(b => benSel.insertAdjacentHTML('beforeend',`<option value="${b.id}">${b.nombre}</option>`));
+        } catch(err) {
+            showMsg('Error cargando listas maestras.','error');
+        }
+    }
+
+    async function loadList() {
+        const tbody = document.getElementById('lista');
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:1rem">Cargando...</td></tr>';
+        try {
+            const data = await fetchAPI(`/api/transactions?workspaceId=${workspaceId}`);
+            const items = data.data || [];
+            if (!items.length) { tbody.innerHTML='<tr><td colspan="6" class="empty">No hay movimientos.</td></tr>'; return; }
+            tbody.innerHTML = items.map(t=>`
+                <tr>
+                    <td>${fmtDate(t.fecha)}</td>
+                    <td>${t.descripcion||'-'}</td>
+                    <td>${t.categoriaNombre||'-'}</td>
+                    <td>${t.beneficiarioNombre||'-'}</td>
+                    <td class="${t.tipo==='INGRESO'?'text-success':'text-danger'}">${t.tipo==='INGRESO'?'+':'-'}${fmt(t.monto)}</td>
+                    <td><button class="btn-del" onclick="deleteItem(${t.id})">✕</button></td>
+                </tr>
+            `).join('');
+        } catch(err) { tbody.innerHTML='<tr><td colspan="6" class="empty">Error cargando.</td></tr>'; }
+    }
+
+    async function deleteItem(id) {
+        if (!confirm('¿Eliminar esta transacción?')) return;
+        try {
+            await fetchAPI(`/api/transactions/${id}?workspaceId=${workspaceId}`, { method:'DELETE' });
+            showMsg('Eliminado.','success'); loadList();
+        } catch(err) { showMsg(err.message || 'Error al eliminar.','error'); }
+    }
+
+
+
+    document.getElementById('form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const monto = parseFloat(document.getElementById('monto').value);
+        const catSel = document.getElementById('categoriaId');
+        const categoriaId = parseInt(catSel.value);
+        const tipo = catSel.options[catSel.selectedIndex].dataset.tipo;
+        const beneficiarioIdVal = document.getElementById('beneficiarioId') ? document.getElementById('beneficiarioId').value : null;
+        const fecha = document.getElementById('fecha') ? document.getElementById('fecha').value : new Date().toISOString().split('T')[0];
+        const descripcion = document.getElementById('descripcion').value.trim();
+        const btn = document.getElementById('btn-submit');
+
+        if (!monto||!tipo||!categoriaId||!fecha) return showMsg('Completa los campos obligatorios (*).','error');
+        if (monto<=0) return showMsg('El monto debe ser mayor a 0.','error');
+
+        const body = { workspaceId, tipo, categoriaId, fecha, monto };
+        if (descripcion) body.descripcion = descripcion;
+        if (beneficiarioIdVal) body.beneficiarioId = parseInt(beneficiarioIdVal);
+
+        // --- BYPASS ---
+        body.medioPago = 'TARJETA';
+        if (virtualCardId) body.tarjetaCreditoId = virtualCardId;
+
+        console.log('--- PAYLOAD GENERADO ---');
+        console.log(JSON.stringify(body, null, 2));
+
+        btn.disabled=true; btn.textContent='Registrando...';
+        try {
+            const data = await fetchAPI(`/api/transactions?workspaceId=${workspaceId}`, {
+                method:'POST',
+                body: JSON.stringify(body)
+            });
+            if (data.data) { showMsg('Movimiento registrado.','success'); e.target.reset(); document.getElementById('fecha').value=new Date().toISOString().split('T')[0]; loadList(); }
+            else showMsg(data.mensaje||'Error al registrar.','error');
+        } catch(err) { showMsg(err.message || 'Error al registrar','error'); }
+        finally { btn.disabled=false; btn.textContent='Registrar Movimiento'; }
+    });
+
+    async function init() {
+        await initCuenta();
+        loadDropdowns();
+        loadList();
+    }
+    init();
+</script>
+</body>
+</html>
